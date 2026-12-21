@@ -125,15 +125,19 @@
         const loading = document.getElementById('loading');
 
         // Check authentication
-        auth.onAuthStateChanged((user) => {
-            if (user) {
-                // User is signed in, fetch data
-                loadUsers();
-            } else {
-                // No user is signed in, redirect to login
-                window.location.href = "login.html";
-            }
-        });
+        if (!window.firebaseConfigured || typeof auth === 'undefined' || !auth) {
+            loading.innerText = "Firebase is not configured. Please set environment variables in Netlify.";
+        } else {
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    // User is signed in, fetch data
+                    loadUsers();
+                } else {
+                    // No user is signed in, redirect to login
+                    window.location.href = "login.html";
+                }
+            });
+        }
 
         // Logout function
         logoutBtn.addEventListener('click', () => {

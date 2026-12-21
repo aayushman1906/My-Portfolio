@@ -11,9 +11,8 @@
     <meta name="format-detection" content="telephone=no">
     <title>Aayushman Thakulla - Portfolio</title>
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/jpeg" href="logo.jpg">
+    <link rel="apple-touch-icon" href="logo.jpg">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -654,10 +653,10 @@
             <h2 class="animated-gradient-text">Projects</h2>        
             <div class="projects-grid">
                 <div class="project-card smart-hover floating">
-                    <a href="game.html" class="project1">
+                    <a href="target-striker/game.html" class="project1">
                         <div class="project-image">
                             
-                            <img src="project-logo.png" alt="Target Striker" class="project-img">
+                            <img src="target-striker/project-logo.png" alt="Target Striker" class="project-img">
                             <div class="project-overlay">
                                 <div class="project-overlay-content">
                                     <h3 class="project1">Target Striker</h3>
@@ -773,6 +772,7 @@
 
     <script src="script.js"></script>
     <script>
+        (function () {
         // Smart Loading Animation - Simplified
         document.addEventListener('DOMContentLoaded', function () {
             // Hide loading animation immediately when DOM is ready
@@ -797,12 +797,15 @@
         }, 1000);
 
         // Smart Scroll Progress Indicator
-        window.addEventListener('scroll', function () {
-            const scrollTop = window.pageYOffset;
-            const docHeight = document.body.offsetHeight - window.innerHeight;
-            const scrollPercent = (scrollTop / docHeight) * 100;
-            document.getElementById('scrollProgress').style.width = scrollPercent + '%';
-        });
+        const scrollProgressEl = document.getElementById('scrollProgress');
+        if (scrollProgressEl) {
+            window.addEventListener('scroll', function () {
+                const scrollTop = window.pageYOffset;
+                const docHeight = document.body.offsetHeight - window.innerHeight;
+                const scrollPercent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+                scrollProgressEl.style.width = scrollPercent + '%';
+            });
+        }
 
         // Smart Navigation Highlighting
         const sections = document.querySelectorAll('section[id]');
@@ -812,7 +815,6 @@
             let current = '';
             sections.forEach(section => {
                 const sectionTop = section.offsetTop;
-                const sectionHeight = section.clientHeight;
                 if (pageYOffset >= sectionTop - 200) {
                     current = section.getAttribute('id');
                 }
@@ -828,20 +830,22 @@
 
         // Smart Back to Top Button
         const backToTop = document.getElementById('backToTop');
-        window.addEventListener('scroll', () => {
-            if (window.pageYOffset > 300) {
-                backToTop.classList.add('visible');
-            } else {
-                backToTop.classList.remove('visible');
-            }
-        });
-
-        backToTop.addEventListener('click', () => {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
+        if (backToTop) {
+            window.addEventListener('scroll', () => {
+                if (window.pageYOffset > 300) {
+                    backToTop.classList.add('visible');
+                } else {
+                    backToTop.classList.remove('visible');
+                }
             });
-        });
+
+            backToTop.addEventListener('click', () => {
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
+            });
+        }
 
         // Smart Section Animations
         const observerOptions = {
@@ -881,6 +885,7 @@
             // Start typing animation after page load
             setTimeout(typeWriter, 1000);
         }
+        })();
     </script>
 </body>
 

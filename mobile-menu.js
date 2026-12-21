@@ -1,27 +1,30 @@
-// Mobile Menu Toggle
-const menuBtn = document.querySelector('.menu-btn');
-const navLinks = document.querySelector('.nav-links');
+(function () {
+    // Mobile Menu Toggle
+    const menuBtn = document.querySelector('.menu-btn');
+    const navLinks = document.querySelector('.nav-links');
 
-function toggleMobileMenu() {
-    navLinks.classList.toggle('active');
+    if (!menuBtn || !navLinks) return;
+    window.__mobileMenuInitialized = true;
 
-    // Change icon
-    const icon = menuBtn.querySelector('i');
-    if (navLinks.classList.contains('active')) {
-        icon.classList.remove('fa-bars');
-        icon.classList.add('fa-times');
-    } else {
-        icon.classList.remove('fa-times');
-        icon.classList.add('fa-bars');
+    function toggleMobileMenu() {
+        navLinks.classList.toggle('active');
+
+        // Change icon
+        const icon = menuBtn.querySelector('i');
+        if (icon) {
+            if (navLinks.classList.contains('active')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-times');
+            } else {
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            }
+        }
     }
-}
 
-if (menuBtn) {
     menuBtn.addEventListener('click', toggleMobileMenu);
-}
 
-// Close menu when clicking on a link
-if (navLinks) {
+    // Close menu when clicking on a link
     const links = navLinks.querySelectorAll('a');
     links.forEach(link => {
         link.addEventListener('click', () => {
@@ -30,13 +33,13 @@ if (navLinks) {
             }
         });
     });
-}
 
-// Close menu when clicking outside
-document.addEventListener('click', (e) => {
-    if (navLinks && navLinks.classList.contains('active')) {
-        if (!navLinks.contains(e.target) && !menuBtn.contains(e.target)) {
-            toggleMobileMenu();
+    // Close menu when clicking outside
+    document.addEventListener('click', (e) => {
+        if (navLinks.classList.contains('active')) {
+            if (!navLinks.contains(e.target) && !menuBtn.contains(e.target)) {
+                toggleMobileMenu();
+            }
         }
-    }
-});
+    });
+})();

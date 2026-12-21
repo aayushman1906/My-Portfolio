@@ -6,9 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Aayushman Thakulla</title>
     <!-- Favicon -->
-    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/jpeg" href="logo.jpg">
+    <link rel="apple-touch-icon" href="logo.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
     <style>
@@ -280,18 +279,20 @@
     <div class="login-card">
         <h1 class="login-title">Login</h1>
 
-        <form>
+        <div id="authMessage" style="display:none; padding:10px 14px; border-radius:12px; font-size:13px; margin-bottom:18px; text-align:center;"></div>
+
+        <form id="loginForm">
             <div class="form-group">
-                <label class="form-label">Username</label>
-                <input type="text" class="form-input" placeholder="Username">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="Email Address" required>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Password</label>
-                <input type="password" class="form-input" placeholder="*********">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="*********" required>
             </div>
 
-            <button type="button" class="login-btn">
+            <button type="submit" class="login-btn">
                 Login
             </button>
 
@@ -303,7 +304,7 @@
             </button>
         </form>
 
-        <a href="#" class="forgot-pass">Forgot password?</a>
+        <a href="#" class="forgot-pass" id="forgotPassLink">Forgot password?</a>
 
         <div class="signup-link">
             Don't have an account? <a href="signup.html">Sign Up</a>
@@ -315,90 +316,158 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script src="firebase-config.js"></script>
     <script>
+        const loginForm = document.getElementById('loginForm');
         const loginBtn = document.querySelector('.login-btn');
-        // Use more specific selectors or add IDs to inputs in HTML if possible, 
-        // but since we are editing JS only efficiently:
-        const inputs = document.querySelectorAll('.form-input');
-        const emailInput = inputs[0];
-        const passwordInput = inputs[1];
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const googleBtn = document.getElementById('googleBtn');
+        const forgotPassLink = document.getElementById('forgotPassLink');
+        const authMessage = document.getElementById('authMessage');
 
-        loginBtn.addEventListener('click', function () {
-            const email = emailInput.value;
+        function showMessage(text, isError) {
+            authMessage.textContent = text;
+            authMessage.style.display = 'block';
+            authMessage.style.background = isError ? '#fde8e8' : '#e6f7ed';
+            authMessage.style.color = isError ? '#c81e1e' : '#03543f';
+        }
+
+        function ensureFirebaseReady() {
+            if (!window.firebaseConfigured || typeof auth === 'undefined' || !auth) {
+                showMessage('Authentication is not configured yet. Please set Firebase environment variables in Netlify.', true);
+                return false;
+            }
+            return true;
+        }
+
+        function getFriendlyAuthError(error) {
+            const code = error && error.code ? error.code : '';
+            if (code === 'auth/user-not-found') return 'User does not exist. Please sign up first.';
+            if (code === 'auth/wrong-password') return 'Incorrect password. Please try again.';
+            if (code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+                return 'Invalid email or password. Please check your credentials and try again.';
+            }
+            if (code === 'auth/invalid-email') return 'Invalid email address format.';
+            if (code === 'auth/too-many-requests') return 'Too many failed attempts. Please wait a moment and try again.';
+            if (code === 'auth/unauthorized-domain') {
+                return 'This domain (' + window.location.hostname + ') is not authorized in Firebase Console -> Authentication -> Settings -> Authorized domains.';
+            }
+            if (code === 'auth/operation-not-supported-in-this-environment') {
+                return 'Login requires an HTTP/HTTPS server (it cannot run directly from file://).';
+            }
+            return error && error.message ? error.message : 'Authentication failed.';
+        }
+
+        function saveGoogleUserAndRedirect(user) {
+            if (!db) {
+                window.location.href = 'index.html';
+                return;
+            }
+            const writePromise = db.collection('users').doc(user.uid).get()
+                .then((doc) => {
+                    if (!doc.exists) {
+                        return db.collection('users').doc(user.uid).set({
+                            fullname: user.displayName || 'User',
+                            email: user.email,
+                            signupDate: new Date().toISOString(),
+                            role: 'user',
+                            authMethod: 'google'
+                        });
+                    }
+                })
+                .catch((dbError) => {
+                    console.error('Firestore Error (non-blocking):', dbError);
+                });
+
+            const timeoutPromise = new Promise(resolve => setTimeout(resolve, 3500));
+            Promise.race([writePromise, timeoutPromise]).finally(() => {
+                window.location.href = 'index.html';
+            });
+        }
+
+        // Handle Google redirect result if signInWithRedirect was used
+        if (window.firebaseConfigured && typeof auth !== 'undefined' && auth) {
+            auth.getRedirectResult()
+                .then((result) => {
+                    if (result && result.user) {
+                        saveGoogleUserAndRedirect(result.user);
+                    }
+                })
+                .catch((error) => {
+                    console.error('Google Redirect Error:', error);
+                    showMessage('Google Sign In Failed: ' + getFriendlyAuthError(error), true);
+                });
+        }
+
+        loginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!ensureFirebaseReady()) return;
+
+            const email = emailInput.value.trim();
             const password = passwordInput.value;
 
             if (!email || !password) {
-                alert("Please enter email and password");
+                showMessage('Please enter email and password.', true);
                 return;
             }
 
             const originalBtnText = loginBtn.innerText;
             loginBtn.innerText = 'Logging in...';
             loginBtn.disabled = true;
+            authMessage.style.display = 'none';
 
             auth.signInWithEmailAndPassword(email, password)
-                .then((userCredential) => {
-                    // Signed in
-                    var user = userCredential.user;
-                    // Go to home page
-                    window.location.href = "index.html";
+                .then(() => {
+                    window.location.href = 'index.html';
                 })
                 .catch((error) => {
-                    console.error("Login Error:", error);
-                    var errorCode = error.code;
-                    var errorMessage = error.message;
-
-                    if (errorCode === 'auth/user-not-found') {
-                        alert("User does not exist. Please sign up first.");
-                    } else if (errorCode === 'auth/wrong-password') {
-                        alert("Incorrect password. Please try again.");
-                    } else if (errorCode === 'auth/invalid-email') {
-                        alert("Invalid email address format.");
-                    } else {
-                        alert("Login Failed: " + errorMessage);
-                    }
-
+                    console.error('Login Error:', error);
+                    showMessage(getFriendlyAuthError(error), true);
                     loginBtn.innerText = originalBtnText;
                     loginBtn.disabled = false;
                 });
         });
 
+        // Forgot Password
+        if (forgotPassLink) {
+            forgotPassLink.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (!ensureFirebaseReady()) return;
+
+                const email = emailInput.value.trim();
+                if (!email) {
+                    showMessage('Enter your email address above first, then click Forgot password.', true);
+                    emailInput.focus();
+                    return;
+                }
+
+                auth.sendPasswordResetEmail(email)
+                    .then(() => {
+                        showMessage('Password reset email sent to ' + email + '. Check your inbox.', false);
+                    })
+                    .catch((error) => {
+                        showMessage(getFriendlyAuthError(error), true);
+                    });
+            });
+        }
+
         // Google Sign In
-        const googleBtn = document.getElementById('googleBtn');
         if (googleBtn) {
             googleBtn.addEventListener('click', () => {
+                if (!ensureFirebaseReady()) return;
                 const provider = new firebase.auth.GoogleAuthProvider();
+                authMessage.style.display = 'none';
 
                 auth.signInWithPopup(provider)
                     .then((result) => {
-                        const user = result.user;
-                        console.log("Google Sign In Success:", user.uid);
-
-                        // Try to check/create user in Firestore, but don't block login if it fails
-                        db.collection("users").doc(user.uid).get()
-                            .then((doc) => {
-                                if (!doc.exists) {
-                                    // Create user doc if not exists
-                                    return db.collection("users").doc(user.uid).set({
-                                        fullname: user.displayName,
-                                        email: user.email,
-                                        signupDate: new Date().toISOString(),
-                                        role: 'user',
-                                        authMethod: 'google'
-                                    });
-                                }
-                            })
-                            .catch((dbError) => {
-                                console.error("Firestore Error (non-blocking):", dbError);
-                                // Continue anyway - auth succeeded even if DB write failed
-                            })
-                            .finally(() => {
-                                // Redirect to home regardless of DB status
-                                window.location.href = "index.html";
-                            });
+                        saveGoogleUserAndRedirect(result.user);
                     })
                     .catch((error) => {
-                        console.error("Google Auth Error:", error);
-                        alert("Google Sign In Failed: " + error.message);
+                        console.error('Google Auth Error:', error);
+                        if (error.code === 'auth/popup-blocked') {
+                            auth.signInWithRedirect(provider);
+                            return;
+                        }
+                        showMessage('Google Sign In Failed: ' + getFriendlyAuthError(error), true);
                     });
             });
         }
