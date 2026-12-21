@@ -392,19 +392,25 @@
                         var user = userCredential.user;
                         console.log("User created:", user.uid);
 
-                        // Store additional user data in Firestore
-                        // We attach a catch here so if DB fails, the main chain continues
-                        return db.collection("users").doc(user.uid).set({
-                            fullname: fullname,
-                            email: email,
-                            signupDate: new Date().toISOString(),
-                            role: 'user' // Default role
-                        }).catch(dbError => {
-                            console.error("Firestore Error (non-fatal):", dbError);
-                            // Verify if it's a permission error
-                            if (dbError.code === 'permission-denied') {
-                                console.log("Permission denied for writing user document. Proceeding anyway.");
-                            }
+                        // Update Firebase Auth profile with display name
+                        return user.updateProfile({
+                            displayName: fullname
+                        }).then(() => {
+                            // Store additional user data in Firestore
+                            // We attach a catch here so if DB fails, the main chain continues
+                            return db.collection("users").doc(user.uid).set({
+                                fullname: fullname,
+                                email: email,
+                                signupDate: new Date().toISOString(),
+                                role: 'user',
+                                authMethod: 'email'
+                            }).catch(dbError => {
+                                console.error("Firestore Error (non-fatal):", dbError);
+                                // Verify if it's a permission error
+                                if (dbError.code === 'permission-denied') {
+                                    console.log("Permission denied for writing user document. Proceeding anyway.");
+                                }
+                            });
                         });
                     })
                     .then(() => {

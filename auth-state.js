@@ -7,24 +7,38 @@ if (loginNavLink) {
             // User is signed in.
             console.log("User is logged in:", user.uid);
 
-            // Fetch user details from Firestore
-            db.collection('users').doc(user.uid).get().then((doc) => {
-                if (doc.exists) {
-                    const userData = doc.data();
-                    const firstName = userData.fullname.split(' ')[0]; // Get first name
-                    // Update Login Link to show Name
-                    loginNavLink.innerHTML = `Hi, ${firstName}`;
-                    loginNavLink.href = "#"; // Prevent navigation to login page
+            // Try to get name from Firebase Auth profile first (always available)
+            let displayName = user.displayName;
 
-                    // Optional: Add a logout option or dropdown later
-                    // For now, adding a simple click listener to logout for demo purposes might be annoying if they just want to see name.
-                    // Let's just change the text as requested. 
-                    // "their name should need to shown at log in navbar"
+            if (displayName) {
+                // We have a name from Firebase Auth
+                const firstName = displayName.split(' ')[0];
+                loginNavLink.innerHTML = `Hi, ${firstName}`;
+                loginNavLink.href = "#";
 
-                    // If we want to allow logout, we could change href to logout or add a listener. 
-                    // For this specific request, I'll just show the name. 
-                    // But usually clicking "Hi, Name" should do something.
-                    // Converting to a logout button on click:
+                // Add logout functionality
+                loginNavLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (confirm("Do you want to logout?")) {
+                        auth.signOut().then(() => {
+                            window.location.href = "index.html";
+                        });
+                    }
+                });
+            } else {
+                // Fallback: Try Firestore if displayName is not set
+                db.collection('users').doc(user.uid).get().then((doc) => {
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        const firstName = userData.fullname.split(' ')[0];
+                        loginNavLink.innerHTML = `Hi, ${firstName}`;
+                    } else {
+                        // Last resort: use email username
+                        const emailName = user.email.split('@')[0];
+                        loginNavLink.innerHTML = `Hi, ${emailName}`;
+                    }
+
+                    loginNavLink.href = "#";
                     loginNavLink.addEventListener('click', (e) => {
                         e.preventDefault();
                         if (confirm("Do you want to logout?")) {
@@ -33,14 +47,14 @@ if (loginNavLink) {
                             });
                         }
                     });
-
-                } else {
-                    console.log("No such user document!");
-                    loginNavLink.innerHTML = "Hi, User";
-                }
-            }).catch((error) => {
-                console.log("Error getting document:", error);
-            });
+                }).catch((error) => {
+                    console.log("Firestore Error:", error);
+                    // Use email as last resort
+                    const emailName = user.email.split('@')[0];
+                    loginNavLink.innerHTML = `Hi, ${emailName}`;
+                    loginNavLink.href = "#";
+                });
+            }
 
         } else {
             // User is signed out.
