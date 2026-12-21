@@ -1,0 +1,22 @@
+{
+    "advertisement": {
+        "interstitial": {
+            "placementFallback": "game_over",
+            "placements": [
+                { "id": "game_over" }
+            ]
+        }
+    },
+    "leaderboards": [
+        {
+            "id": "main",
+            "isMain": true
+        }
+    ],
+    "saas": {
+        "publicToken": "cmxul63zf3iy3jl0htgwggro5",
+        "leaderboards": {
+            "platforms": ["playgama", "qa_tool"]
+        }
+    }
+}
