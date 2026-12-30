@@ -1,12 +1,13 @@
-# Secrets & generated config (never commit to GitHub)
+# Secrets (never commit to GitHub)
 .env
 .env.*
-!.env.example
-firebase-config.js
 
 # Netlify & dependencies
 .netlify/
 node_modules/
+
+# Nested separate repo (built app is deployed from guitarlab/)
+Guitar Practice Website/
 
 # OS / Editor files
 .DS_Store
