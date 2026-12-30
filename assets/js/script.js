@@ -335,7 +335,7 @@ function preloadImages() {
     const inSubfolder = /\/(pages|blog)\//.test(window.location.pathname);
     const imgBase = inSubfolder ? '../assets/images/' : 'assets/images/';
     const criticalImages = [
-        imgBase + 'profile.jpg',
+        imgBase + 'first.jpeg',
         imgBase + 'img2.png',
         imgBase + 'logo.jpg'
     ];
