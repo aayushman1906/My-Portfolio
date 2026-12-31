@@ -2,8 +2,7 @@
 .env
 .env.*
 
-# Netlify & dependencies
-.netlify/
+# Dependencies
 node_modules/
 
 # Local reference videos (large files)
